@@ -626,13 +626,6 @@ function p2pBuildModal(inner) {
   elOverlay.classList.remove('hidden');
 }
 
-// 清理粘贴的连接码：去掉首尾空白，并确保以换行结尾（libwebrtc 不接受末尾未换行的 SDP）
-function p2pCleanSdp(s) {
-  var t = String(s || '').trim();
-  if (t && t.slice(-1) !== '\n') t += '\n';
-  return t;
-}
-
 // 房主开始：生成 offer 连接码
 function p2pHostStart() {
   if (!p2pSupported()) { setLobbyStatus('当前浏览器不支持 WebRTC 直连，请更换 Chrome / Edge'); return; }
@@ -665,15 +658,16 @@ function p2pShowHostModal(offerSdp) {
     '<textarea id="p2pAnswerCode" class="p2p-code" placeholder="粘贴对方发来的回复码..."></textarea>' +
     '<div class="p2p-row"><button class="btn primary" onclick="p2pHostConnect()">建立连接</button></div>'
   );
-  $('p2pOfferCode').value = offerSdp;
+  $('p2pOfferCode').value = p2pEncodeSdp(offerSdp);
 }
 
 function p2pHostConnect() {
-  var sdp = p2pCleanSdp($('p2pAnswerCode') && $('p2pAnswerCode').value);
-  if (!sdp) { setLobbyStatus('请先粘贴对方发来的回复码'); return; }
+  var raw = ($('p2pAnswerCode') && $('p2pAnswerCode').value) || '';
+  var sdp = p2pDecodeSdp(raw);
+  if (sdp === null) { setLobbyStatus('回复码已损坏，请让对方重新复制完整发回'); return; }
   setLobbyStatus('正在建立直连，请稍候...');
   p2p.pc.setRemoteDescription({ type: 'answer', sdp: sdp }).catch(function () {
-    setLobbyStatus('回复码无效或已失效，请确认是否完整复制');
+    setLobbyStatus('回复码内容无效，请确认是否复制了正确的一段');
   });
 }
 
@@ -699,8 +693,9 @@ function p2pShowJoinModal() {
 }
 
 function p2pJoinGenerate() {
-  var sdp = p2pCleanSdp($('p2pOfferInput') && $('p2pOfferInput').value);
-  if (!sdp) { setLobbyStatus('请先粘贴房主发来的连接码'); return; }
+  var raw = ($('p2pOfferInput') && $('p2pOfferInput').value) || '';
+  var sdp = p2pDecodeSdp(raw);
+  if (sdp === null) { setLobbyStatus('连接码已损坏，请让房主重新复制一份发来'); return; }
   setLobbyStatus('正在生成回复码，请稍候...');
   var pc = p2pRTCPeer();
   p2p.pc = pc;
@@ -712,10 +707,10 @@ function p2pJoinGenerate() {
   }).then(function () {
     return p2pWaitIce(pc);
   }).then(function () {
-    $('p2pAnswerOutput').value = pc.localDescription.sdp;
+    $('p2pAnswerOutput').value = p2pEncodeSdp(pc.localDescription.sdp);
     setLobbyStatus('回复码已生成，请复制发给房主');
   }).catch(function () {
-    setLobbyStatus('连接码无效或已失效，请确认是否完整复制');
+    setLobbyStatus('连接码内容无效，请确认是否完整复制');
   });
 }
 
