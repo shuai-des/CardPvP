@@ -90,6 +90,7 @@ function setLobbyStatus(text) {
 }
 
 function clearActions() {
+  clearNextAuto();
   elActions.innerHTML = '';
 }
 
@@ -434,15 +435,21 @@ function connect() {
     handleWsMsg(msg);
   };
   ws.onclose = function () {
+    var wasConnected = connected;
     connected = false;
-    setLobbyStatus('连接已断开，请刷新页面重连');
-    if (role === 'host' || role === 'client') {
-      clearActions();
-      setStatus('连接已断开');
+    if (!wasConnected) {
+      // 从未连上：当前是纯静态托管（无中继服务器），引导用 P2P 直连
+      setLobbyStatus('未检测到对战服务器（当前为纯静态页面），请使用下方「P2P 直连对战」按钮对战');
+    } else {
+      setLobbyStatus('连接已断开，请刷新页面重连');
+      if (role === 'host' || role === 'client') {
+        clearActions();
+        setStatus('连接已断开');
+      }
     }
   };
   ws.onerror = function () {
-    setLobbyStatus('连接出错，请确认服务器已启动');
+    setLobbyStatus('连接出错，请确认服务器已启动；若为静态页面请使用 P2P 直连');
   };
 }
 
@@ -937,14 +944,43 @@ function makeActionButtons(onAct) {
   elActions.appendChild(skip);
 }
 
-function showNextButton(label, fn) {
+// 下一回合自动进入的倒计时（>0 时开启；点击按钮或自动到时都会触发）
+var nextAutoTimerId = null;
+
+function clearNextAuto() {
+  if (nextAutoTimerId) { clearTimeout(nextAutoTimerId); nextAutoTimerId = null; }
+}
+
+// label: 按钮文字；fn: 动作；autoSeconds: 若>0，等待该秒数后自动执行（期间点击立即执行）
+function showNextButton(label, fn, autoSeconds) {
+  clearNextAuto();
   clearActions();
   var b = document.createElement('button');
   b.className = 'btn primary';
   b.textContent = label || '下一回合';
-  b.title = '进入下一回合';
-  b.onclick = function () { sfx.click(); fn(); };
+  b.title = autoSeconds ? '进入下一回合（' + autoSeconds + ' 秒后自动进入，点击可立即进入）' : '进入下一回合';
+  var done = false;
+  function go() {
+    if (done) return;
+    done = true;
+    clearNextAuto();
+    fn();
+  }
+  b.onclick = function () { sfx.click(); go(); };
   elActions.appendChild(b);
+  if (autoSeconds) {
+    var left = autoSeconds;
+    setStatus(left + ' 秒后自动进入下一回合，点击可立即开始');
+    (function tick() {
+      nextAutoTimerId = setTimeout(function () {
+        if (done) return;
+        left--;
+        if (left <= 0) { go(); return; }
+        setStatus(left + ' 秒后自动进入下一回合，点击可立即开始');
+        tick();
+      }, 1000);
+    })();
+  }
 }
 
 // ==================== 开局准备阶段 ====================
@@ -1187,7 +1223,7 @@ function hostResolve() {
       '对战结束'
     );
   } else {
-    showNextButton('下一回合', hostNextRound);
+    showNextButton('下一回合', hostNextRound, 6);
   }
 }
 
@@ -1329,7 +1365,7 @@ function clientOnState(payload) {
       setStatus('对战结束，等待结果...');
     } else {
       clientPhase = 'nextButton';
-      showNextButton('下一回合', clientNext);
+      showNextButton('下一回合', clientNext, 6);
     }
   }
 }
