@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>卡牌对战 PvP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="title-bar">
+      <h1>卡牌对战 PvP</h1>
+      <button id="btnMusic" class="btn music-btn" title="开关背景音乐">♪ 音乐</button>
+    </div>
+
+    <!-- 大厅：建房 / 加入 -->
+    <section id="lobby">
+      <div class="lobby-row">
+        <button id="btnCreate" class="btn primary" title="创建一个新房间，并将房间号发给对手">创建房间</button>
+      </div>
+      <div class="lobby-row">
+        <input id="roomInput" placeholder="输入房间号" maxlength="10">
+        <button id="btnJoin" class="btn" title="加入输入的房间号对局">加入房间</button>
+      </div>
+      <div id="lobbyStatus" class="muted"></div>
+      <div id="roomInfo" class="room-info hidden"></div>
+      <div class="lobby-row">
+        <button id="btnHelp" class="btn" title="查看游戏说明">游戏说明</button>
+      </div>
+      <div class="lobby-divider">—— P2P 直连对战（无需服务器） ——</div>
+      <div class="lobby-row">
+        <button id="btnP2PHost" class="btn" title="生成本机连接码，把连接码发给对方即可直连对战">P2P 房主：生成连接码</button>
+        <button id="btnP2PJoin" class="btn" title="粘贴房主发来的连接码，加入直连对战">P2P 加入：粘贴连接码</button>
+      </div>
+      <div id="p2pHint" class="muted">两地玩家无需服务器：房主复制连接码发给你，你粘贴后双方即可对战。</div>
+    </section>
+
+    <!-- 对战界面 -->
+    <section id="game" class="hidden">
+      <div class="game-layout">
+        <div id="logBox" class="log"></div>
+        <div class="game-main">
+          <div id="arena">
+            <div id="mePanel" class="fighter"></div>
+            <div id="vs" class="vs">VS</div>
+            <div id="oppPanel" class="fighter"></div>
+          </div>
+          <div id="settlement" class="settlement hidden">
+            <div id="settleText" class="settle-text"></div>
+            <div id="settleActs" class="settle-acts"></div>
+          </div>
+          <div id="statusLine" class="status"></div>
+          <div id="timerBar" class="timer hidden"><span class="timer-label">回合倒计时</span><span class="timer-text" id="timerText">15</span></div>
+          <div id="actions" class="actions"></div>
+        </div>
+        <div id="legendBox" class="legend"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 弹窗 / 结算遮罩 -->
+  <div id="overlay" class="overlay hidden">
+    <div id="overlayBox" class="overlay-box"></div>
+  </div>
+
+  <script src="game-logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
